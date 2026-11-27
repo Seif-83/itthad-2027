@@ -265,7 +265,6 @@ function setMemberContactStatusFromProfile(newStatus) {
 // ==========================================================================
 function updateStatistics() {
     const totalMembers = appState.members.length;
-    const maxCapacity = 56; // 7 committees * 8 (1 head + 1 vice + 6 members)
 
     // Contact Status Counts
     const confirmedCount = appState.members.filter(m => (m.contactStatus || 'pending') === 'confirmed').length;
@@ -276,22 +275,18 @@ function updateStatistics() {
     const heads = appState.members.filter(m => m.role === 'head' || m.role === 'vice_head');
     const headsCount = heads.length;
 
-    // Remaining slots
-    const remainingSlots = Math.max(0, maxCapacity - totalMembers);
-
-    // Completed committees count (has head + vice_head + 6 members = 8)
-    let completedCommittees = 0;
+    // Completed leadership committees count (has head + vice_head)
+    let completedLeadershipCommittees = 0;
     appState.committees.forEach(comm => {
         const commMembers = appState.members.filter(m => m.committeeId === comm.id);
         const hasHead = commMembers.some(m => m.role === 'head');
         const hasVice = commMembers.some(m => m.role === 'vice_head');
-        const regularMembersCount = commMembers.filter(m => m.role === 'member').length;
-        if (hasHead && hasVice && regularMembersCount >= comm.maxMembers) {
-            completedCommittees++;
+        if (hasHead && hasVice) {
+            completedLeadershipCommittees++;
         }
     });
 
-    const completionRate = Math.round((totalMembers / maxCapacity) * 100);
+    const completionRate = Math.round((completedLeadershipCommittees / appState.committees.length) * 100);
 
     // DOM Elements update safely
     const elTotal = document.getElementById('statTotalMembers');
@@ -324,10 +319,10 @@ function updateStatistics() {
     if (elRate) elRate.innerText = `${completionRate}%`;
 
     const elCompleted = document.getElementById('statCompletedCommitteesCount');
-    if (elCompleted) elCompleted.innerText = `${completedCommittees} من 7 لجان`;
+    if (elCompleted) elCompleted.innerText = `${completedLeadershipCommittees} من ${appState.committees.length} لجان مكتملة القيادة`;
 
     const elRemaining = document.getElementById('statRemainingSlots');
-    if (elRemaining) elRemaining.innerText = remainingSlots;
+    if (elRemaining) elRemaining.innerHTML = '<span style="font-size: 1.45rem; color: var(--accent-cyan);"><i class="fa-solid fa-infinity"></i> مفتوحة</span>';
 }
 
 // ==========================================================================
@@ -435,9 +430,6 @@ function renderCommitteesView() {
         }
 
         const actualRegularCount = commAllMembers.filter(m => m.role === 'member').length;
-        const maxRegular = comm.maxMembers; // 6 أفراد
-        const isFull = actualRegularCount >= maxRegular;
-        const progressPercent = Math.min(100, Math.round((actualRegularCount / maxRegular) * 100));
 
         // Create Card Element
         const card = document.createElement('div');
@@ -455,9 +447,9 @@ function renderCommitteesView() {
             `;
         } else {
             capacityPillHtml = `
-                <div class="comm-capacity-pill ${isFull ? 'full' : ''}">
+                <div class="comm-capacity-pill">
                     <i class="fa-solid fa-users"></i>
-                    <span>${actualRegularCount} / ${maxRegular} أعضاء</span>
+                    <span>${actualRegularCount} ${actualRegularCount === 1 ? 'عضو' : 'أعضاء'} (مفتوح)</span>
                 </div>
             `;
         }
@@ -503,17 +495,11 @@ function renderCommitteesView() {
                 <div class="members-section-header">
                     <span class="members-section-title">
                         <i class="fa-solid fa-user-group" style="color: ${comm.color};"></i>
-                        أعضاء اللجنة (${actualRegularCount} من ${maxRegular})
+                        أعضاء اللجنة (${actualRegularCount} ${actualRegularCount === 1 ? 'عضو' : 'أعضاء'})
                     </span>
-                    ${isFull ? `
-                        <span style="font-size: 0.75rem; color: var(--accent-emerald); font-weight: 700;">
-                            <i class="fa-solid fa-circle-check"></i> مقاعد مكتملة
-                        </span>
-                    ` : `
-                        <span style="font-size: 0.75rem; color: var(--text-muted);">
-                            متبقي ${maxRegular - actualRegularCount} مقاعد
-                        </span>
-                    `}
+                    <span style="font-size: 0.75rem; color: var(--accent-emerald); font-weight: 700;">
+                        <i class="fa-solid fa-infinity"></i> سعة غير محدودة
+                    </span>
                 </div>
             `;
         }
@@ -534,14 +520,14 @@ function renderCommitteesView() {
                     ${capacityPillHtml}
                 </div>
 
-                <!-- Progress Bar -->
+                <!-- Committee Dynamic Info Banner (سعة مفتوحة بدون حد أقصى) -->
                 <div class="comm-progress-bar-container">
                     <div class="comm-progress-labels">
-                        <span>نسبة تسكين الأعضاء الـ 6</span>
-                        <span>${progressPercent}%</span>
+                        <span><i class="fa-solid fa-users-viewfinder"></i> إجمالي المقيدين باللجنة</span>
+                        <span style="color: var(--accent-cyan); font-weight: 700;">${commAllMembers.length} مسجلين • سعة غير محدودة ♾️</span>
                     </div>
-                    <div class="comm-progress-track">
-                        <div class="comm-progress-fill" style="width: ${progressPercent}%; background: ${comm.colorGradient};"></div>
+                    <div class="comm-progress-track" style="background: rgba(255, 255, 255, 0.05);">
+                        <div class="comm-progress-fill" style="width: 100%; background: ${comm.colorGradient}; opacity: 0.85;"></div>
                     </div>
                 </div>
             </div>
@@ -565,15 +551,15 @@ function renderCommitteesView() {
                             <div class="empty-comm-placeholder">
                                 <i class="fa-solid fa-user-plus"></i>
                                 <p>لا يوجد أعضاء مسجلين حتى الآن</p>
-                                <span>المقاعد الـ 6 شاغرة ومتاحة للتسكين</span>
+                                <span>اللجنة مفتوحة ومتاحة لتسكين أي عدد من الطلاب</span>
                             </div>
                         `)
                     }
                     
-                    ${(!hasDetailFilter && actualRegularCount < maxRegular) ? `
+                    ${!hasDetailFilter ? `
                         <button class="btn-add-member-slot ${actualRegularCount === 0 ? 'highlight' : ''}" onclick="openAddMemberModal('${comm.id}', 'member')">
                             <i class="fa-solid fa-plus"></i>
-                            <span>${actualRegularCount === 0 ? 'تسكين أول عضو في اللجنة (المقعد 1 من 6)' : `إضافة عضو جديد (${actualRegularCount + 1} من ${maxRegular})`}</span>
+                            <span>${actualRegularCount === 0 ? 'إضافة أول عضو في اللجنة' : `إضافة عضو جديد للجنة (${actualRegularCount + 1})`}</span>
                         </button>
                     ` : ''}
                 </div>
@@ -939,7 +925,7 @@ function renderHierarchyView() {
                 ${vice ? escapeHtml(vice.name) : 'شاغر (أمين مساعد)'}
             </div>
             <div class="count" style="margin-top: 0.4rem; padding-top: 0.4rem; border-top: 1px dashed var(--border-subtle);">
-                ${regularCount} / ${comm.maxMembers} أعضاء
+                ${regularCount} ${regularCount === 1 ? 'عضو' : 'أعضاء'} (سعة مفتوحة ♾️)
             </div>
         `;
         row.appendChild(node);
@@ -1084,22 +1070,6 @@ function handleSaveMember(e) {
                 // Change previous leader's role to regular member
                 existingLeader.role = 'member';
             }
-        }
-    }
-
-    // Capacity check for regular members (max 6)
-    if (role === 'member') {
-        const currentRegularMembers = appState.members.filter(m => 
-            m.committeeId === committeeId && 
-            m.role === 'member' && 
-            m.id !== appState.editingMemberId
-        );
-
-        if (currentRegularMembers.length >= 6) {
-            const confirmExtra = confirm(
-                `تنبيه:\nلجنة "${commName}" تضم بالفعل 6 أفراد (الحد الأقصى المعتاد).\nهل ترغب في إضافة هذا العضو كعضو استثنائي؟`
-            );
-            if (!confirmExtra) return;
         }
     }
 
@@ -1437,8 +1407,9 @@ function printOfficialReport() {
             </tr>
         `;
 
-        // Rows 3-8: 6 Regular Members
-        for (let i = 0; i < 6; i++) {
+        // Regular Members (All members, minimum 6 lines for layout)
+        const printRowsCount = Math.max(6, regular.length);
+        for (let i = 0; i < printRowsCount; i++) {
             const m = regular[i];
             tableRows += `
                 <tr>

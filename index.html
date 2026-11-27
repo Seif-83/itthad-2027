@@ -118,8 +118,8 @@
                 <div class="stat-content">
                     <div class="stat-label">إجمالي المسجلين</div>
                     <div class="stat-sub">
-                        <i class="fa-solid fa-layer-group"></i>
-                        <span id="statCapacityText">السعة الإجمالية: 56 عضواً</span>
+                        <i class="fa-solid fa-infinity" style="color: var(--accent-cyan);"></i>
+                        <span id="statCapacityText">سعة غير محدودة للجان</span>
                     </div>
                 </div>
             </div>
@@ -182,10 +182,10 @@
                     <div class="stat-value font-mono" id="statCompletionRate" dir="ltr">0%</div>
                 </div>
                 <div class="stat-content">
-                    <div class="stat-label">نسبة اكتمال اللجان</div>
+                    <div class="stat-label">اكتمال قيادة اللجان</div>
                     <div class="stat-sub">
                         <i class="fa-solid fa-circle-notch"></i>
-                        <span id="statCompletedCommitteesCount">0 من 7 لجان</span>
+                        <span id="statCompletedCommitteesCount">0 من 7 لجان مكتملة القيادة</span>
                     </div>
                 </div>
             </div>
@@ -193,15 +193,15 @@
             <div class="stat-card">
                 <div class="stat-card-top">
                     <div class="stat-icon blue">
-                        <i class="fa-solid fa-user-plus"></i>
+                        <i class="fa-solid fa-infinity"></i>
                     </div>
-                    <div class="stat-value" id="statRemainingSlots">56</div>
+                    <div class="stat-value" id="statRemainingSlots" style="font-size: 1.45rem; color: var(--accent-cyan);">مفتوحة ♾️</div>
                 </div>
                 <div class="stat-content">
-                    <div class="stat-label">المقاعد الشاغرة</div>
+                    <div class="stat-label">سعة التسكين</div>
                     <div class="stat-sub">
-                        <i class="fa-solid fa-layer-group"></i>
-                        <span>متاحة للتسكين</span>
+                        <i class="fa-solid fa-user-plus"></i>
+                        <span>إضافة طلاب بلا حد أقصى</span>
                     </div>
                 </div>
             </div>
@@ -374,7 +374,7 @@
                         <div class="form-group">
                             <label class="form-label" for="formRole">المنصب داخل اللجنة *</label>
                             <select id="formRole" class="form-select" required>
-                                <option value="member" selected>عضو لجنة (من الـ 6 أفراد)</option>
+                                <option value="member" selected>عضو لجنة</option>
                                 <option value="head">أمين اللجنة (رئيس اللجنة)</option>
                                 <option value="vice_head">أمين مساعد اللجنة</option>
                             </select>
